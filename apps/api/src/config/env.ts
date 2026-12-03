@@ -91,6 +91,12 @@ const envSchema = z
           .filter(Boolean),
       ),
     WHATSAPP_VERIFY_TOKEN: blankAsMissing(z.string()),
+    /* Número do Competa que o teste de 14 dias usa. Opcional mesmo em produção: sem os três
+     * o teste só manda email. O token é de usuário de sistema da Meta e fica só aqui, nunca
+     * no banco. */
+    WHATSAPP_SHARED_WABA_ID: blankAsMissing(z.string()),
+    WHATSAPP_SHARED_PHONE_NUMBER_ID: blankAsMissing(z.string()),
+    WHATSAPP_SHARED_ACCESS_TOKEN: blankAsMissing(z.string()),
     ASAAS_SANDBOX: z
       .string()
       .optional()

@@ -26,6 +26,10 @@ export default defineConfig({
        * a garantia era "o .env do dev não tem essa linha" — quem a preenchesse quebrava a
        * suíte, e só na máquina dele. */
       META_APP_SECRET: '',
+      /* Sem número compartilhado por padrão: um .env de dev com ele não muda a suíte. */
+      WHATSAPP_SHARED_WABA_ID: '',
+      WHATSAPP_SHARED_PHONE_NUMBER_ID: '',
+      WHATSAPP_SHARED_ACCESS_TOKEN: '',
       /* Chave de teste, fixa para o cifrado ser reproduzível entre runs. O serviço deixou
        * de ter fallback: sem isto o app nem sobe. */
       WHATSAPP_ENCRYPTION_KEY: 'a'.repeat(64),

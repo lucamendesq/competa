@@ -1,3 +1,5 @@
+import type { TemplateVars } from './whatsapp-templates.js';
+
 export type MessageToSend = {
   requestId?: string;
   tenantId?: string;
@@ -8,6 +10,8 @@ export type MessageToSend = {
   senderName?: string;
   /** Logo do escritório. Só vem preenchido quando o plano tem a capability `branding`. */
   brandLogoUrl?: string | null;
+  /** Variáveis do modelo de WhatsApp; email e push ignoram. */
+  templateVars?: TemplateVars;
 };
 
 /** Provedor de canal (regra 10: API externa só aqui dentro). `send` lança em falha;

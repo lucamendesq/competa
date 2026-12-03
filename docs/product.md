@@ -31,7 +31,8 @@ SaaS que elimina o garimpo manual de documentos contábeis: a Contabilidade defi
   de abrir competência_ para cair de tier). A trava é no cadastro de Empresa nova
   (`CompanyRepository.assertCompanyCapacity`), nunca em competência já aberta, e tem **folga
   de 20%** com aviso antes de recusar. WhatsApp é BYO: a Contabilidade conecta o próprio WABA
-  e a Meta cobra ela direto (~R$10–20/mês no uso típico, fora do preço do Competa).
+  e a Meta cobra ela direto (~R$10–20/mês no uso típico, fora do preço do Competa). No teste de
+  14 dias o WhatsApp sai pelo número do Competa, com teto de 100 mensagens ([D22](./decisions.md#d22--whatsapp-número-próprio-via-embedded-signup-e-número-do-competa-só-no-teste)).
 
   **Segundo eixo de upgrade** (Profissional+, e liberado no teste): marca do escritório no Link
   de Upload e nos e-mails · cadência de lembretes configurável · zip da competência inteira.
@@ -90,7 +91,7 @@ Veredito do discovery (2026-08-26): **✅ GO condicionado** ao recorte **web-fir
 - **Alerta FileInvite:** o único especializado que tentou viver só de coleta no nicho contábil abandonou o segmento — sinal de teto de preço para ferramenta avulsa.
 - **Carteira real do escritório-alvo (pesquisa de 2026-10-20, base da D18):** [Fenacon](https://fenacon.org.br/), 111 escritórios — 10 a 300 clientes, média **72,25**; 20% têm 1–30, **34% têm 31–60**, 21% têm 61–90. [Sescon-SP](https://sescon.org.br/), 255 escritórios — média 187, mediana 150, 17% até 50. **PNEC/CFC 2017** — média de 93 clientes para 12 funcionários (≈7,8 clientes por pessoa). Honorários (Sescon-SP): faixa modal **R$301–500/mês** por cliente Simples Nacional. Consequência: o teto de 20 empresas da D17 cobria ~13% do mercado-alvo, e R$189 para 80 empresas é ~R$2,36 por cliente contra um honorário de R$300–500.
 - **Regulatório:** nenhum bloqueio. O SaaS opera como **operador LGPD** (obrigações leves, responsabilidade solidária). Sem licença/registro CFC. Tratar storage como se pudesse conter dado sensível (folha revela sensível por inferência: sindicato, atestados). Link sem senha aceitável com expiração curta + escopo só-upload + vínculo a email/telefone.
-- **Custo operacional real (revisado em 2026-10-18):** ~R$6,50 por cliente/mês — storage R2 ($0,015/GB-mês, egress grátis) + email + taxa do gateway. **O WhatsApp não entra**: a integração é BYO (Embedded Signup, token do próprio tenant), então a Meta cobra a Contabilidade direto. A estimativa anterior (~R$465/mês para 50 escritórios, dominada por mensagem) estava errada por assumir WhatsApp como custo nosso. Margem bruta ~93% em 100 pagantes; a restrição é CAC e suporte, não infra.
+- **Custo operacional real (revisado em 2026-10-18):** ~R$6,50 por cliente/mês — storage R2 ($0,015/GB-mês, egress grátis) + email + taxa do gateway. **O WhatsApp não entra** nos pagantes: a integração é BYO (Embedded Signup, token do próprio tenant), então a Meta cobra a Contabilidade direto. A exceção é o teste (D22): até 100 mensagens pelo número do Competa, ~R$4 por teste no pior caso. A estimativa anterior (~R$465/mês para 50 escritórios, dominada por mensagem) estava errada por assumir WhatsApp como custo nosso. Margem bruta ~93% em 100 pagantes; a restrição é CAC e suporte, não infra.
 
 ### Hipóteses mais arriscadas (validar antes do produto completo)
 

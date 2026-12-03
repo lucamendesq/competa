@@ -19,6 +19,9 @@ export type Plan = {
   highlights: string[];
 };
 
+/** Teto de mensagens de WhatsApp que o teste manda pelo número do Competa (custo nosso). */
+export const TRIAL_WHATSAPP_MESSAGE_CAP = 100;
+
 export const PLAN_NAMES = ['trial', 'essencial', 'profissional', 'escritorio'] as const;
 export type PlanName = (typeof PLAN_NAMES)[number];
 
@@ -35,7 +38,7 @@ export const PLANS: Record<PlanName, Plan> = {
     highlights: [
       'Até 15 empresas ativas',
       'Contadores ilimitados',
-      'Email + WhatsApp (seu número)',
+      'Email + WhatsApp (pelo número do Competa)',
       'Todos os recursos do Profissional',
     ],
   },

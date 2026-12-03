@@ -17,6 +17,11 @@ const MOCK_ONBOARD_RESULT = {
   displayPhoneNumber: '5511999999999',
   wabaId: 'mock_waba_id',
 };
+const signup = (code = 'abc') => ({
+  code,
+  wabaId: 'mock_waba_id',
+  phoneNumberId: 'mock_phone_number_id',
+});
 const MEMBER_PASSWORD = 'senha-de-membro-123';
 
 let app: RunningApp;
@@ -94,7 +99,7 @@ describe('autorização', () => {
 
     for (const res of await Promise.all([
       anon.get('/whatsapp/status'),
-      anon.post('/whatsapp/onboard', { code: 'abc' }),
+      anon.post('/whatsapp/onboard', signup()),
       anon.post('/whatsapp/test', { phone: '11999998888' }),
       anon.delete('/whatsapp'),
     ])) {
@@ -200,8 +205,8 @@ describe('ciclo de vida da integração (status → onboard → disconnect)', ()
     expect(res.body).toEqual({ data: { status: 'not_connected' } });
   });
 
-  it('POST /whatsapp/onboard ignora o code e grava credenciais mock (stub sem META_APP_ID)', async () => {
-    const res = await api.post('/whatsapp/onboard', { code: 'codigo-que-nao-vai-para-a-meta' });
+  it('POST /whatsapp/onboard fora de produção grava credenciais mock sem falar com a Meta', async () => {
+    const res = await api.post('/whatsapp/onboard', signup('codigo-que-nao-vai-para-a-meta'));
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     expect(res.body).toEqual({ data: MOCK_ONBOARD_RESULT });
   });
@@ -234,7 +239,7 @@ describe('ciclo de vida da integração (status → onboard → disconnect)', ()
 
   it('onboard de novo faz upsert: mesma linha, cifrado novo (IV aleatório)', async () => {
     const [before] = await integrationRows(firmId);
-    const res = await api.post('/whatsapp/onboard', { code: 'outro-codigo' });
+    const res = await api.post('/whatsapp/onboard', signup('outro-codigo'));
     expect(res.status).toBe(201);
 
     const rows = await integrationRows(firmId);
@@ -279,7 +284,7 @@ describe('POST /whatsapp/test', () => {
   });
 
   it('com integração ativa o mock envia e responde success', async () => {
-    const onboarded = await api.post('/whatsapp/onboard', { code: 'abc' });
+    const onboarded = await api.post('/whatsapp/onboard', signup());
     expect(onboarded.status).toBe(201);
 
     const res = await api.post('/whatsapp/test', { phone: '11999998888' });
@@ -309,8 +314,14 @@ describe('validação (zodPipe → 422)', () => {
     ({ api } = await registerFirm(app.url));
   });
 
-  it('onboard sem code ou com code vazio → 422 VALIDATION_ERROR com issues', async () => {
-    for (const body of [{}, { code: '' }, { code: 42 }]) {
+  it('onboard sem code, waba ou número → 422 VALIDATION_ERROR com issues', async () => {
+    for (const body of [
+      {},
+      { ...signup(), code: '' },
+      { ...signup(), code: 42 },
+      { code: 'abc' },
+      { code: 'abc', wabaId: 'w' },
+    ]) {
       const res = await api.post('/whatsapp/onboard', body);
       expect(res.status, JSON.stringify(body)).toBe(422);
       expect(res.body.error.code).toBe('VALIDATION_ERROR');
@@ -340,7 +351,7 @@ describe('permissões de equipe (dono vs membro)', () => {
 
   it('membro não conecta nem desconecta: 403 ONLY_OWNER_CAN_MANAGE_TEAM', async () => {
     for (const res of await Promise.all([
-      memberApi.post('/whatsapp/onboard', { code: 'abc' }),
+      memberApi.post('/whatsapp/onboard', signup()),
       memberApi.delete('/whatsapp'),
     ])) {
       expect(res.status).toBe(403);
@@ -357,7 +368,7 @@ describe('permissões de equipe (dono vs membro)', () => {
   });
 
   it('envio de teste NÃO é restrito ao dono (quirk congelado)', async () => {
-    const onboarded = await ownerApi.post('/whatsapp/onboard', { code: 'abc' });
+    const onboarded = await ownerApi.post('/whatsapp/onboard', signup());
     expect(onboarded.status).toBe(201);
 
     const res = await memberApi.post('/whatsapp/test', { phone: '11999998888' });
@@ -371,13 +382,13 @@ describe('isolamento entre firmas', () => {
     const [a, b] = await Promise.all([registerFirm(app.url), registerFirm(app.url)]);
     const [firmA, firmB] = await Promise.all([firmIdOf(a.api), firmIdOf(b.api)]);
 
-    const onboardedA = await a.api.post('/whatsapp/onboard', { code: 'abc' });
+    const onboardedA = await a.api.post('/whatsapp/onboard', signup());
     expect(onboardedA.status).toBe(201);
 
     const statusB = await b.api.get('/whatsapp/status');
     expect(statusB.body.data).toEqual({ status: 'not_connected' });
 
-    const onboardedB = await b.api.post('/whatsapp/onboard', { code: 'abc' });
+    const onboardedB = await b.api.post('/whatsapp/onboard', signup());
     expect(onboardedB.status).toBe(201);
 
     const disconnectedA = await a.api.delete('/whatsapp');

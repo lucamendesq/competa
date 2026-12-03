@@ -6,7 +6,11 @@ import { testWhatsApp } from '@/features/whatsapp/api/test-whatsapp';
 import { whatsappKeys } from '@/features/whatsapp/queries/whatsapp-keys';
 
 export const useWhatsAppStatus = () =>
-  useQuery({ queryKey: whatsappKeys.status(), queryFn: ({ signal }) => getWhatsAppStatus(signal) });
+  useQuery({
+    queryKey: whatsappKeys.status(),
+    queryFn: ({ signal }) => getWhatsAppStatus(signal),
+    refetchInterval: (query) => (query.state.data?.status === 'pending_template' ? 15_000 : false),
+  });
 
 const useInvalidateStatus = () => {
   const queryClient = useQueryClient();

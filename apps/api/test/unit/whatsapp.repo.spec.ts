@@ -9,8 +9,11 @@ import {
   message,
   period,
   request,
+  subscription,
   whatsappIntegration,
 } from '../../src/infra/database/schema/index.js';
+import { TRIAL_WHATSAPP_MESSAGE_CAP } from '@competa/contracts';
+import env from '../../src/config/env.js';
 import { toFirmScope } from '../../src/modules/auth/scope.js';
 import { WhatsappRepo } from '../../src/modules/whatsapp/whatsapp.repo.js';
 
@@ -48,7 +51,19 @@ const seedIntegration = (
     return row.id;
   });
 
-/** Caminho do join de `getIntegrationByRequestId`: request → period → firm. */
+const SHARED_NUMBER = {
+  WHATSAPP_SHARED_PHONE_NUMBER_ID: 'shared-phone',
+  WHATSAPP_SHARED_ACCESS_TOKEN: 'shared-token',
+};
+const NO_SHARED_NUMBER = {
+  WHATSAPP_SHARED_PHONE_NUMBER_ID: undefined,
+  WHATSAPP_SHARED_ACCESS_TOKEN: undefined,
+};
+
+const seedSubscription = (firmId: string, values: { status: string; trialEndsAt: Date | null }) =>
+  Effect.promise(() => db.insert(subscription).values({ accountingFirmId: firmId, ...values }));
+
+/** Caminho do join de `firmOfRequest`: request → period → firm. */
 const seedRequest = (firmId: string) =>
   Effect.promise(async () => {
     const tag = next();
@@ -140,26 +155,99 @@ layer(WhatsappRepo.layer)('WhatsappRepo', (it) => {
     }),
   );
 
-  it.effect('getIntegrationByRequestId: chega na integração pelo caminho da Solicitação', () =>
+  it.effect('firmOfRequest: chega na firma pelo caminho request → period', () =>
     Effect.gen(function* () {
       const repo = yield* WhatsappRepo;
       const firm = yield* seedFirm('porrequest');
-      yield* seedIntegration(firm, { accessToken: 'cipher-request', phoneNumberId: 'phone-req' });
       const requestId = yield* seedRequest(firm);
 
-      expect(yield* repo.getIntegrationByRequestId(requestId)).toEqual({
-        accessToken: 'cipher-request',
-        phoneNumberId: 'phone-req',
-        status: 'active',
+      expect(yield* repo.firmOfRequest(requestId)).toBe(firm);
+      expect(yield* repo.firmOfRequest('00000000-0000-7000-8000-000000000000')).toBeUndefined();
+    }),
+  );
+
+  it.effect('senderFor: número próprio ativo vence; sem ele e sem teste não há remetente', () =>
+    Effect.gen(function* () {
+      const repo = yield* WhatsappRepo;
+      const firm = yield* seedFirm('sender');
+      expect(yield* repo.senderFor(firm)).toBeUndefined();
+
+      yield* seedIntegration(firm, { accessToken: 'cipher-sender', phoneNumberId: 'phone-sender' });
+      expect(yield* repo.senderFor(firm)).toEqual({
+        phoneNumberId: 'phone-sender',
+        accessToken: 'cipher-sender',
       });
 
-      const orphan = yield* seedFirm('requestsemwhats');
-      const orphanRequest = yield* seedRequest(orphan);
-      expect(yield* repo.getIntegrationByRequestId(orphanRequest)).toBeUndefined();
-      expect(
-        yield* repo.getIntegrationByRequestId('00000000-0000-7000-8000-000000000000'),
-      ).toBeUndefined();
+      const pending = yield* seedFirm('pendente');
+      yield* seedIntegration(pending, { status: 'pending_template' });
+      expect(yield* repo.senderFor(pending)).toBeUndefined();
     }),
+  );
+
+  it.effect('senderFor: no teste usa o número do Competa até o teto e some depois', () =>
+    Effect.gen(function* () {
+      const repo = yield* WhatsappRepo;
+      const firm = yield* seedFirm('trial');
+      yield* seedSubscription(firm, {
+        status: 'trialing',
+        trialEndsAt: new Date(Date.now() + 864e5),
+      });
+      const requestId = yield* seedRequest(firm);
+
+      Object.assign(env, SHARED_NUMBER);
+      try {
+        expect(yield* repo.senderFor(firm)).toEqual({
+          phoneNumberId: 'shared-phone',
+          accessToken: null,
+        });
+        expect(yield* repo.trialUsage(firm)).toEqual({ used: 0, cap: TRIAL_WHATSAPP_MESSAGE_CAP });
+
+        yield* Effect.promise(() =>
+          db.insert(message).values(
+            Array.from({ length: TRIAL_WHATSAPP_MESSAGE_CAP }, () => ({
+              requestId,
+              channel: 'whatsapp',
+              purpose: 'link_delivery',
+              recipient: '5511999999999',
+              status: 'sent',
+            })),
+          ),
+        );
+        expect(yield* repo.senderFor(firm)).toBeUndefined();
+      } finally {
+        Object.assign(env, NO_SHARED_NUMBER);
+      }
+    }),
+  );
+
+  it.effect(
+    'trialUsage: sem número configurado, fora do teste ou com teste vencido é undefined',
+    () =>
+      Effect.gen(function* () {
+        const repo = yield* WhatsappRepo;
+        const active = yield* seedFirm('pago');
+        yield* seedSubscription(active, { status: 'ACTIVE', trialEndsAt: null });
+        const expired = yield* seedFirm('vencido');
+        yield* seedSubscription(expired, {
+          status: 'trialing',
+          trialEndsAt: new Date(Date.now() - 864e5),
+        });
+        const trial = yield* seedFirm('semnumero');
+        yield* seedSubscription(trial, {
+          status: 'trialing',
+          trialEndsAt: new Date(Date.now() + 864e5),
+        });
+
+        expect(yield* repo.trialUsage(trial)).toBeUndefined();
+
+        Object.assign(env, SHARED_NUMBER);
+        try {
+          expect(yield* repo.trialUsage(active)).toBeUndefined();
+          expect(yield* repo.trialUsage(expired)).toBeUndefined();
+        } finally {
+          Object.assign(env, NO_SHARED_NUMBER);
+        }
+      }),
   );
 
   it.effect('upsertIntegration: insere na primeira vez e sobrescreve reativando na segunda', () =>
@@ -172,6 +260,7 @@ layer(WhatsappRepo.layer)('WhatsappRepo', (it) => {
         phoneNumberId: 'phone-primeiro',
         displayPhoneNumber: '5511911111111',
         accessToken: 'cipher-primeiro',
+        status: 'active',
       });
       expect(yield* integrationRow(firm)).toMatchObject({
         wabaId: 'waba-primeiro',
@@ -191,13 +280,14 @@ layer(WhatsappRepo.layer)('WhatsappRepo', (it) => {
         phoneNumberId: 'phone-segundo',
         displayPhoneNumber: '5511922222222',
         accessToken: 'cipher-segundo',
+        status: 'pending_template',
       });
       expect(yield* integrationRow(firm)).toMatchObject({
         wabaId: 'waba-segundo',
         phoneNumberId: 'phone-segundo',
         displayPhoneNumber: '5511922222222',
         accessToken: 'cipher-segundo',
-        status: 'active',
+        status: 'pending_template',
       });
     }),
   );

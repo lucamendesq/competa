@@ -5,29 +5,30 @@
 
 ## Índice
 
-| #                                                                                            | Decisão                                                              | Status                                          |
-| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------- |
-| [D01](#d01--backend-monólito-modular)                                                        | Backend monólito modular com bounded contexts como pastas            | Parcialmente superada por D07/D10               |
-| [D02](#d02--better-auth-para-autenticação)                                                   | Better Auth para autenticação (substitui Supabase Auth)              | Vigente                                         |
-| [D03](#d03--banco-e-código-em-inglês-ubíqua-pt-br)                                           | Banco e código em inglês; linguagem ubíqua PT-BR                     | Vigente                                         |
-| [D04](#d04--checklist-por-template--overrides)                                               | Checklist por referência a template + overrides (não cópia)          | Vigente                                         |
-| [D05](#d05--competência-como-ciclo-prazo-por-item)                                           | Competência como ciclo; prazo opcional por item                      | Vigente                                         |
-| [D06](#d06--multi-arquivo--zip-sem-extração)                                                 | Multi-arquivo nativo + zip aceito sem extração                       | Vigente                                         |
-| [D07](#d07--monorepo-frontend--api-nestjs)                                                   | Monorepo: frontend + API NestJS separada                             | Parcialmente superada por D10                   |
-| [D08](#d08--better-auth-na-api-nestjs)                                                       | Better Auth na API NestJS; guards como fronteira de acesso           | Vigente                                         |
-| [D09](#d09--feature-modules-camadas-sob-demanda)                                             | Feature modules; camadas sob demanda; DDD tático descartado          | Vigente (item 3 refinado por D10)               |
-| [D10](#d10--angular-spa-csr--nx)                                                             | Angular SPA (CSR) como frontend; monorepo Nx; mobile em aberto       | Parcialmente superada por D-06 da spec (sem Nx) |
-| [D11](#d11--tailwind--spartan-ui)                                                            | Styling do web: Tailwind CSS + Spartan UI                            | Vigente                                         |
-| [D12](#d12--storageprovider-r2-em-produção-disco-em-dev)                                     | StorageProvider: R2 em produção, disco em dev                        | Vigente                                         |
-| [D13](#d13--responsável-com-senha-e-competência-só-para-quem-configurou-o-acesso)            | Responsável com senha; Competência só cobra quem configurou o acesso | Superada por D14 (itens 1, 4 e 6)               |
-| [D14](#d14--conta-do-responsável-é-opcional-push-não-depende-de-conta)                       | Conta do Responsável é opcional; push não depende de conta           | Vigente                                         |
-| [D15](#d15--provedor-externo-é-escolhido-pelo-node_env-não-pela-credencial)                  | Provedor externo é escolhido pelo `NODE_ENV`, não pela credencial    | Vigente (supera o mecanismo da D12)             |
-| [D16](#d16--gateway-de-pagamento-asaas--modelo-de-planotrial)                                | Gateway de pagamento Asaas + Modelo de plano flat-rate               | Vigente (preço e trava superados pela D17)      |
-| [D17](#d17--preço-público-e-métrica-de-cobrança-empresa-ativa-cadastrada)                    | Preço público e métrica de cobrança: empresa ativa cadastrada        | Vigente (números superados pela D18)            |
-| [D18](#d18--recalibragem-de-planos-pela-carteira-real-e-segundo-eixo-de-upgrade)             | Recalibragem de planos pela carteira real + segundo eixo de upgrade  | Vigente                                         |
-| [D19](#d19--cobrança-o-plano-só-vale-depois-do-pagamento-da-fatura-acesso-pago-não-se-perde) | Cobrança: o plano só vale depois do pagamento da fatura              | Vigente                                         |
-| [D20](#d20--solicitação-sem-item-obrigatório-conclui-com-todos-os-itens-aceitos)             | Solicitação sem Item obrigatório conclui com todos os Itens aceitos  | Vigente                                         |
-| [D21](#d21--firma-bloqueada-não-recebe-cobrança-automática-o-link-de-upload-segue-valendo)   | Firma bloqueada não recebe cobrança automática; o Link segue valendo | Vigente                                         |
+| #                                                                                            | Decisão                                                                   | Status                                          |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------- |
+| [D01](#d01--backend-monólito-modular)                                                        | Backend monólito modular com bounded contexts como pastas                 | Parcialmente superada por D07/D10               |
+| [D02](#d02--better-auth-para-autenticação)                                                   | Better Auth para autenticação (substitui Supabase Auth)                   | Vigente                                         |
+| [D03](#d03--banco-e-código-em-inglês-ubíqua-pt-br)                                           | Banco e código em inglês; linguagem ubíqua PT-BR                          | Vigente                                         |
+| [D04](#d04--checklist-por-template--overrides)                                               | Checklist por referência a template + overrides (não cópia)               | Vigente                                         |
+| [D05](#d05--competência-como-ciclo-prazo-por-item)                                           | Competência como ciclo; prazo opcional por item                           | Vigente                                         |
+| [D06](#d06--multi-arquivo--zip-sem-extração)                                                 | Multi-arquivo nativo + zip aceito sem extração                            | Vigente                                         |
+| [D07](#d07--monorepo-frontend--api-nestjs)                                                   | Monorepo: frontend + API NestJS separada                                  | Parcialmente superada por D10                   |
+| [D08](#d08--better-auth-na-api-nestjs)                                                       | Better Auth na API NestJS; guards como fronteira de acesso                | Vigente                                         |
+| [D09](#d09--feature-modules-camadas-sob-demanda)                                             | Feature modules; camadas sob demanda; DDD tático descartado               | Vigente (item 3 refinado por D10)               |
+| [D10](#d10--angular-spa-csr--nx)                                                             | Angular SPA (CSR) como frontend; monorepo Nx; mobile em aberto            | Parcialmente superada por D-06 da spec (sem Nx) |
+| [D11](#d11--tailwind--spartan-ui)                                                            | Styling do web: Tailwind CSS + Spartan UI                                 | Vigente                                         |
+| [D12](#d12--storageprovider-r2-em-produção-disco-em-dev)                                     | StorageProvider: R2 em produção, disco em dev                             | Vigente                                         |
+| [D13](#d13--responsável-com-senha-e-competência-só-para-quem-configurou-o-acesso)            | Responsável com senha; Competência só cobra quem configurou o acesso      | Superada por D14 (itens 1, 4 e 6)               |
+| [D14](#d14--conta-do-responsável-é-opcional-push-não-depende-de-conta)                       | Conta do Responsável é opcional; push não depende de conta                | Vigente                                         |
+| [D15](#d15--provedor-externo-é-escolhido-pelo-node_env-não-pela-credencial)                  | Provedor externo é escolhido pelo `NODE_ENV`, não pela credencial         | Vigente (supera o mecanismo da D12)             |
+| [D16](#d16--gateway-de-pagamento-asaas--modelo-de-planotrial)                                | Gateway de pagamento Asaas + Modelo de plano flat-rate                    | Vigente (preço e trava superados pela D17)      |
+| [D17](#d17--preço-público-e-métrica-de-cobrança-empresa-ativa-cadastrada)                    | Preço público e métrica de cobrança: empresa ativa cadastrada             | Vigente (números superados pela D18)            |
+| [D18](#d18--recalibragem-de-planos-pela-carteira-real-e-segundo-eixo-de-upgrade)             | Recalibragem de planos pela carteira real + segundo eixo de upgrade       | Vigente                                         |
+| [D19](#d19--cobrança-o-plano-só-vale-depois-do-pagamento-da-fatura-acesso-pago-não-se-perde) | Cobrança: o plano só vale depois do pagamento da fatura                   | Vigente                                         |
+| [D20](#d20--solicitação-sem-item-obrigatório-conclui-com-todos-os-itens-aceitos)             | Solicitação sem Item obrigatório conclui com todos os Itens aceitos       | Vigente                                         |
+| [D21](#d21--firma-bloqueada-não-recebe-cobrança-automática-o-link-de-upload-segue-valendo)   | Firma bloqueada não recebe cobrança automática; o Link segue valendo      | Vigente                                         |
+| [D22](#d22--whatsapp-número-próprio-via-embedded-signup-e-número-do-competa-só-no-teste)     | WhatsApp: número próprio (Embedded Signup); número do Competa só no teste | Vigente                                         |
 
 ---
 
@@ -651,3 +652,42 @@ WhatsApp — o produto em si, e o WhatsApp custa por mensagem (COM-283).
 - **Bloquear também o Link de Upload:** pune o Responsável, que não tem nada com o boleto do
   escritório, e quebra a promessa de que o Link é a porta do produto (D14).
 - **Deixar a cobrança seguir:** o cliente que não paga continua usando a parte que mais custa.
+
+## D22 — WhatsApp: número próprio via Embedded Signup e número do Competa só no teste
+
+**Contexto:** o produto manda mensagem de saída (link, lembretes) em nome do escritório, sempre
+por modelo (utility) pago por mensagem. A D-original era BYO puro, mas o `POST /whatsapp/onboard`
+era um stub e nenhum fluxo real mandava WhatsApp. Pedir ao escritório de 1–5 pessoas que monte
+Business Manager + cartão na Meta antes de ver o produto funcionar derruba a ativação.
+
+**Decisão:**
+
+1. **Número próprio é o caminho de produção.** Embedded Signup real: o web abre o popup da Meta
+   e manda `code`, `wabaId` e `phoneNumberId`; a API troca o `code` por token, assina o app no
+   WABA, registra o número e cria os modelos (`competa_*`). A integração fica `pending_template`
+   até a Meta aprovar os modelos e vira `active` (ou `error`) na leitura de `GET /whatsapp/status`.
+   Cliente vê a mensagem vir do número e do nome do escritório; a Meta cobra o escritório.
+2. **O teste de 14 dias manda pelo número do Competa**, sem nada para configurar: enquanto a
+   assinatura está `trialing` e dentro da validade, e a Contabilidade não tem número próprio
+   ativo, `WhatsappRepo.senderFor` devolve o número compartilhado (credenciais só em env,
+   `WHATSAPP_SHARED_*`). Teto de `TRIAL_WHATSAPP_MESSAGE_CAP` (100) mensagens por Contabilidade;
+   estourou, só email. O custo é nosso: ~R$4 por teste no teto.
+3. **O modelo leva os dados reais** (contato, escritório, empresa, mês, link). O nome do
+   escritório vai no corpo porque, no número do Competa, é a única pista de quem pede.
+4. **Só o `link_delivery` está ligado ao WhatsApp.** Lembrete, rejeição, conclusão e prazo ainda
+   saem só por email/push: os eventos não carregam o telefone do contato.
+
+**Consequências:**
+
+- Margem do teste cai ~R$4 por escritório; o teto limita o pior caso. Um número compartilhado
+  concentra a reputação: spam de um teste afeta todos. Por isso o teste de envio
+  (`POST /whatsapp/test`) só funciona com número próprio.
+- Operação única: criar o WABA do Competa, preencher `WHATSAPP_SHARED_*` e rodar
+  `pnpm --filter api whatsapp:shared-templates`.
+
+**Alternativas rejeitadas:**
+
+- **Competa paga o WhatsApp para todos:** custo cresce com a base e o escritório perde o
+  próprio número na ponta.
+- **BYO sem número de teste:** o escritório só vê o WhatsApp funcionar depois de configurar a Meta.
+- **Bibliotecas não oficiais (Baileys/WhatsApp Web):** violam os termos e banem o número.

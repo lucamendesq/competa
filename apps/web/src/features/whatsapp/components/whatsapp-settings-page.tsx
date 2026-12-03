@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2, MessageSquare } from 'lucide-react';
 import { toast } from 'sonner';
+import { ApiError, apiErrorMessage } from '@/shared/lib/api-error';
 import type { WhatsAppConnection } from '@/features/whatsapp/api/whatsapp.types';
 import { TestMessageForm } from '@/features/whatsapp/components/test-message-form';
 import {
@@ -21,6 +22,27 @@ import {
   CardTitle,
 } from '@/shared/components/ui/card';
 import { useSession } from '@/shared/session';
+
+const STATUS_LABELS: Record<WhatsAppConnection['status'], string> = {
+  not_connected: 'Não conectado',
+  pending_phone: 'Aguardando o número',
+  pending_payment: 'Aguardando o pagamento na Meta',
+  pending_template: 'Aguardando aprovação dos modelos de mensagem',
+  active: 'Ativa',
+  suspended: 'Suspensa',
+  error: 'Com erro',
+};
+
+function TrialNumberNotice({ trialNumber }: { trialNumber: { used: number; cap: number } }) {
+  const exhausted = trialNumber.used >= trialNumber.cap;
+  return (
+    <Callout tone={exhausted ? 'warning' : 'info'} heading="Teste pelo número do Competa">
+      {exhausted
+        ? `Você usou as ${trialNumber.cap} mensagens de WhatsApp do teste. Conecte o seu número para continuar; o email segue funcionando.`
+        : `Durante o teste, o link vai por WhatsApp pelo número do Competa (${trialNumber.used} de ${trialNumber.cap} mensagens usadas). Para enviar pelo número do seu escritório, conecte-o abaixo.`}
+    </Callout>
+  );
+}
 
 function ConnectCard({
   disabled,
@@ -86,7 +108,7 @@ function ConnectionCard({
           ) : (
             <AlertCircle className="h-5 w-5 text-amber-600" aria-hidden="true" />
           )}
-          Integração Ativa
+          {connection.status === 'active' ? 'Integração ativa' : 'Integração em andamento'}
         </CardTitle>
         <CardDescription>Gerencie sua conexão com o WhatsApp Business.</CardDescription>
       </CardHeader>
@@ -102,8 +124,8 @@ function ConnectionCard({
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Status da Conexão
             </span>
-            <p className="text-base font-medium text-foreground capitalize">
-              {connection.status.replace('_', ' ')}
+            <p className="text-base font-medium text-foreground">
+              {STATUS_LABELS[connection.status]}
             </p>
           </div>
           <div className="space-y-1 bg-muted/30 p-3.5 rounded-lg border border-border/60 md:col-span-2">
@@ -142,9 +164,12 @@ export function WhatsAppSettingsPage() {
           description: 'A integração foi configurada com sucesso.',
         }),
       )
-      .catch(() =>
+      .catch((error: unknown) =>
         toast.error('Erro ao conectar', {
-          description: 'Não foi possível configurar a integração.',
+          description:
+            error instanceof Error && !(error instanceof ApiError)
+              ? error.message
+              : apiErrorMessage(error, 'Não foi possível configurar a integração.'),
         }),
       );
 
@@ -193,6 +218,7 @@ export function WhatsAppSettingsPage() {
             Apenas o dono da Contabilidade pode conectar ou desconectar o WhatsApp.
           </Callout>
         )}
+        {connection.trialNumber ? <TrialNumberNotice trialNumber={connection.trialNumber} /> : null}
         {connection.status === 'not_connected' ? (
           <ConnectCard
             disabled={!isOwner}

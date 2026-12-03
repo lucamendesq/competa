@@ -11,4 +11,5 @@ export type WhatsAppConnection = {
   status: WhatsAppStatus;
   displayPhoneNumber?: string;
   wabaId?: string;
+  trialNumber?: { used: number; cap: number };
 };

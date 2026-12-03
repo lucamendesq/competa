@@ -12,3 +12,13 @@ export class WhatsappNotConnected extends AppError {
     super('Conecte o WhatsApp da Contabilidade antes de enviar um teste.');
   }
 }
+
+export class WhatsappSignupFailed extends AppError {
+  readonly _tag = 'WhatsappSignupFailed';
+  readonly code = 'WHATSAPP_SIGNUP_FAILED';
+  readonly status = 502;
+
+  constructor(reason: string) {
+    super(`A Meta recusou a conexão: ${reason}`);
+  }
+}

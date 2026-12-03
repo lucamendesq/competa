@@ -7,6 +7,8 @@ As seguintes variáveis devem ser configuradas no arquivo `.env` para o funciona
 - `META_APP_ID`: ID do aplicativo Meta (necessário para o OAuth / Embedded Signup).
 - `META_APP_SECRET`: Segredo do aplicativo Meta (necessário para o OAuth e validação do webhook).
 - `WHATSAPP_VERIFY_TOKEN`: Token de verificação (string arbitrária) configurado no painel da Meta para assinatura e validação do webhook.
+- `WHATSAPP_SHARED_WABA_ID`, `WHATSAPP_SHARED_PHONE_NUMBER_ID`, `WHATSAPP_SHARED_ACCESS_TOKEN`: número do Competa usado no teste de 14 dias (D22). Opcionais: sem eles o teste só manda email. O token é de usuário de sistema e vive só no env.
+- Web: `VITE_META_APP_ID` e `VITE_META_CONFIG_ID` (ID da configuração do Embedded Signup). Sem eles, fora de produção o web usa um cadastro de mentira.
 - `META_GRAPH_VERSION`: (Opcional) Versão da API Graph da Meta. Exemplo: `v19.0`. Se não for informada, será assumido `v19.0`.
 - `WHATSAPP_ENCRYPTION_KEY`: 32 bytes em hexadecimal (64 caracteres, gerada com `openssl rand -hex 32`) usada pelo `WhatsappCryptoService` para cifrar (AES-256-GCM) os tokens de acesso de cada tenant no banco. Obrigatória em produção (`REQUIRED_IN_PRODUCTION`) e sem fallback: sem ela a API não sobe.
 
@@ -41,16 +43,32 @@ A rota de webhook é pública (`@PUBLIC()`), então verificamos:
 5. Ao longo do tempo, a Meta dispara webhooks atualizando o status dessa mensagem (entregue, lida, falha).
 6. O sistema atualiza de forma assíncrona o log local da mensagem, viabilizando métricas e auditoria.
 
+### Número do Competa no teste (D22)
+
+`WhatsappRepo.senderFor(firmId)` decide o remetente: número próprio `active` vence; senão, o
+número do Competa se a assinatura está `trialing` e vigente e a Contabilidade usou menos de
+`TRIAL_WHATSAPP_MESSAGE_CAP` mensagens de WhatsApp não falhas. Sem remetente, o `link_delivery`
+nem tenta (`MessagesRepo.whatsappAvailable`), para não gravar `failed` por Solicitação.
+
+### Embedded Signup
+
+`POST /whatsapp/onboard` (dono) recebe `{ code, wabaId, phoneNumberId }` e, só em produção,
+chama a Meta (`providers/meta-onboarding.ts`): troca do `code`, leitura do número, assinatura do
+app no WABA, registro do número com PIN aleatório (descartado) e criação dos modelos. Fora de
+produção é o mock e a integração já nasce `active`. O PIN não é guardado: redefinir a
+verificação em duas etapas exige o Business Manager.
+
 ## Guia de Setup / Onboarding para Desenvolvedores
 
 1. **App Meta:** Crie um aplicativo empresarial no Meta for Developers, configure o produto "WhatsApp".
 2. **Webhooks:** Vá em Configurações > Webhooks no Meta for Developers e cadastre sua URL (ex: `https://api.competa.com.br/whatsapp/webhook`). Insira o mesmo `WHATSAPP_VERIFY_TOKEN` que você declarou nas variáveis de ambiente e marque a assinatura para `messages`.
-3. **Embedded Signup:** Siga a documentação para habilitar o fluxo Embedded OAuth. Ajuste a URL permitida para dev/prod.
+3. **Embedded Signup:** vire Tech Provider, crie a configuração do Embedded Signup (WhatsApp Business Account + número) e informe o ID dela em `VITE_META_CONFIG_ID`. Ajuste os domínios permitidos para dev/prod.
+4. **Número do Competa (teste):** crie um WABA próprio com número verificado, gere um token de usuário de sistema, preencha `WHATSAPP_SHARED_*` e rode `pnpm --filter api whatsapp:shared-templates` para enviar os modelos à aprovação.
 
 ## Guia do Cliente (Contabilidade)
 
 1. Acesse **Configurações > WhatsApp** no painel da plataforma.
-2. Certifique-se de que sua conta e cartão de crédito estão configurados no Facebook/Meta Business Manager, pois a Meta cobrará os envios de mensagens utilitárias diretamente de você.
+2. Durante o teste de 14 dias o link já vai por WhatsApp pelo número do Competa (até 100 mensagens). Para o número do seu escritório, certifique-se de que conta e cartão estão no Facebook/Meta Business Manager, pois a Meta cobra os envios de você.
 3. Clique em "Conectar WhatsApp" (o fluxo "Meta Embedded Signup" abrirá). Siga as etapas, selecionando seu WABA e o número de telefone de disparo.
 4. Ao final, a página retornará o seu status de conexão.
 5. Utilize a ferramenta de **Mensagem de Teste** para verificar o envio e a recepção no seu celular (apenas usuários autenticados da Contabilidade podem enviar testes do seu próprio número configurado).

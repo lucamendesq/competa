@@ -12,7 +12,11 @@ import { server } from '@/testing/mocks/server';
 
 const ACTIVE = { status: 'active', displayPhoneNumber: '+55 11 4000-0000', wabaId: 'waba_123' };
 
-const setup = ({ owner = true, connected = false } = {}) => {
+const setup = ({
+  owner = true,
+  connected = false,
+  trialNumber = undefined as object | undefined,
+} = {}) => {
   const state = { connected, tests: [] as unknown[], disconnects: 0 };
   server.use(
     http.get(apiUrl('/auth/me'), () => {
@@ -22,7 +26,9 @@ const setup = ({ owner = true, connected = false } = {}) => {
       );
     }),
     http.get(apiUrl('/whatsapp/status'), () =>
-      HttpResponse.json(envelope(state.connected ? ACTIVE : { status: 'not_connected' })),
+      HttpResponse.json(
+        envelope(state.connected ? ACTIVE : { status: 'not_connected', trialNumber }),
+      ),
     ),
     http.post(apiUrl('/whatsapp/onboard'), () => {
       state.connected = true;
@@ -94,5 +100,17 @@ describe('WhatsAppSettingsPage', () => {
     expect(await screen.findByText('Mensagem enviada')).toBeInTheDocument();
     expect(state.tests).toEqual([{ phone: '5511999999999' }]);
     expect(screen.getByLabelText('Telefone para o teste')).toHaveValue('');
+  });
+
+  it('no teste mostra o uso do número do Competa e o aviso de teto', async () => {
+    setup({ trialNumber: { used: 12, cap: 100 } });
+
+    expect(await screen.findByText(/12 de 100 mensagens usadas/)).toBeInTheDocument();
+  });
+
+  it('com o teto esgotado orienta a conectar o número próprio', async () => {
+    setup({ trialNumber: { used: 100, cap: 100 } });
+
+    expect(await screen.findByText(/Você usou as 100 mensagens/)).toBeInTheDocument();
   });
 });

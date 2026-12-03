@@ -1,12 +1,14 @@
 import { Context, Effect, Layer } from 'effect';
-import { eq } from 'drizzle-orm';
+import { and, count, eq, ne } from 'drizzle-orm';
+import { TRIAL_WHATSAPP_MESSAGE_CAP } from '@competa/contracts';
+import env from '../../config/env.js';
 import { Db } from '../../infra/database/effect.js';
 import {
   whatsappIntegration,
-  accountingFirm,
   period,
   request,
   message,
+  subscription,
 } from '../../infra/database/schema/index.js';
 import type { FirmScope } from '../auth/scope.js';
 
@@ -27,25 +29,17 @@ const make = Effect.gen(function* () {
     return row;
   });
 
-  const getIntegrationByRequestId = Effect.fn('WhatsappRepo.getIntegrationByRequestId')(function* (
-    requestId: string,
-  ) {
+  const firmOfRequest = Effect.fn('WhatsappRepo.firmOfRequest')(function* (requestId: string) {
     const [row] = yield* db.use((d) =>
       d
-        .select({
-          accessToken: whatsappIntegration.accessToken,
-          phoneNumberId: whatsappIntegration.phoneNumberId,
-          status: whatsappIntegration.status,
-        })
-        .from(whatsappIntegration)
-        .innerJoin(accountingFirm, eq(accountingFirm.id, whatsappIntegration.accountingFirmId))
-        .innerJoin(period, eq(period.accountingFirmId, accountingFirm.id))
-        .innerJoin(request, eq(request.periodId, period.id))
+        .select({ firmId: period.accountingFirmId })
+        .from(request)
+        .innerJoin(period, eq(period.id, request.periodId))
         .where(eq(request.id, requestId))
         .limit(1),
     );
 
-    return row;
+    return row?.firmId;
   });
 
   const upsertIntegration = Effect.fn('WhatsappRepo.upsertIntegration')(function* (
@@ -55,6 +49,7 @@ const make = Effect.gen(function* () {
       phoneNumberId: string;
       displayPhoneNumber: string;
       accessToken: string;
+      status: 'active' | 'pending_template';
     },
   ) {
     yield* db.use((d) =>
@@ -66,7 +61,7 @@ const make = Effect.gen(function* () {
           phoneNumberId: data.phoneNumberId,
           displayPhoneNumber: data.displayPhoneNumber,
           accessToken: data.accessToken,
-          status: 'active',
+          status: data.status,
         })
         .onConflictDoUpdate({
           target: whatsappIntegration.accountingFirmId,
@@ -75,9 +70,21 @@ const make = Effect.gen(function* () {
             phoneNumberId: data.phoneNumberId,
             displayPhoneNumber: data.displayPhoneNumber,
             accessToken: data.accessToken,
-            status: 'active',
+            status: data.status,
           },
         }),
+    );
+  });
+
+  const setStatus = Effect.fn('WhatsappRepo.setStatus')(function* (
+    scope: FirmScope,
+    status: 'active' | 'error',
+  ) {
+    yield* db.use((d) =>
+      d
+        .update(whatsappIntegration)
+        .set({ status })
+        .where(eq(whatsappIntegration.accountingFirmId, scope)),
     );
   });
 
@@ -101,6 +108,65 @@ const make = Effect.gen(function* () {
     );
 
     return row;
+  });
+
+  /** Uso do número do Competa pelo teste de 14 dias. `undefined` = a Contabilidade não tem
+   *  esse número à disposição (não configurado, fora do teste ou teste vencido). Conta tudo
+   *  o que não falhou, inclusive o que saiu por número próprio durante o teste: só errar
+   *  para menos uso do número do Competa, nunca para mais. */
+  const trialUsage = Effect.fn('WhatsappRepo.trialUsage')(function* (firmId: string) {
+    if (!env.WHATSAPP_SHARED_PHONE_NUMBER_ID || !env.WHATSAPP_SHARED_ACCESS_TOKEN) return undefined;
+
+    const [plan] = yield* db.use((d) =>
+      d
+        .select({ status: subscription.status, trialEndsAt: subscription.trialEndsAt })
+        .from(subscription)
+        .where(eq(subscription.accountingFirmId, firmId))
+        .limit(1),
+    );
+    if (plan?.status !== 'trialing' || !plan.trialEndsAt || plan.trialEndsAt <= new Date()) {
+      return undefined;
+    }
+
+    const [{ used }] = yield* db.use((d) =>
+      d
+        .select({ used: count() })
+        .from(message)
+        .innerJoin(request, eq(request.id, message.requestId))
+        .innerJoin(period, eq(period.id, request.periodId))
+        .where(
+          and(
+            eq(period.accountingFirmId, firmId),
+            eq(message.channel, 'whatsapp'),
+            ne(message.status, 'failed'),
+          ),
+        ),
+    );
+
+    return { used, cap: TRIAL_WHATSAPP_MESSAGE_CAP };
+  });
+
+  /** Por onde a Contabilidade manda WhatsApp agora: o número próprio ativo, ou o do Competa
+   *  enquanto dura o teste e o teto. `accessToken: null` = número do Competa (token do env). */
+  const senderFor = Effect.fn('WhatsappRepo.senderFor')(function* (firmId: string) {
+    const own = yield* getIntegrationByTenantId(firmId);
+    if (own?.status === 'active') {
+      return { phoneNumberId: own.phoneNumberId, accessToken: own.accessToken };
+    }
+
+    const usage = yield* trialUsage(firmId);
+    if (usage && usage.used < usage.cap) {
+      return { phoneNumberId: env.WHATSAPP_SHARED_PHONE_NUMBER_ID!, accessToken: null };
+    }
+
+    return undefined;
+  });
+
+  const senderForRequest = Effect.fn('WhatsappRepo.senderForRequest')(function* (
+    requestId: string,
+  ) {
+    const firmId = yield* firmOfRequest(requestId);
+    return firmId ? yield* senderFor(firmId) : undefined;
   });
 
   const updateMessageDeliveryStatus = Effect.fn('WhatsappRepo.updateMessageDeliveryStatus')(
@@ -133,10 +199,14 @@ const make = Effect.gen(function* () {
 
   return {
     getIntegrationByFirm,
-    getIntegrationByRequestId,
+    firmOfRequest,
     upsertIntegration,
+    setStatus,
     deleteIntegration,
     getIntegrationByTenantId,
+    trialUsage,
+    senderFor,
+    senderForRequest,
     updateMessageDeliveryStatus,
   };
 });

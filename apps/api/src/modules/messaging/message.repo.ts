@@ -35,6 +35,7 @@ import {
   reviewPublishedEmail,
 } from './email-body.js';
 import type { MessageProvider } from './providers/message.provider.js';
+import type { TemplateVars } from './providers/whatsapp-templates.js';
 import {
   emailProvider,
   integrationsFrom,
@@ -58,6 +59,10 @@ export type Delivery = {
   provider?: MessageProvider;
   fallbackRecipient?: string;
   fallbackProvider?: MessageProvider;
+  /** Quem já mandou o mesmo aviso por outro canal não quer o degradê para email: seria o
+   *  mesmo email duas vezes. */
+  noFallback?: boolean;
+  templateVars?: TemplateVars;
 };
 
 type ReminderRow = ReminderCandidate & {
@@ -326,6 +331,7 @@ const make = Effect.gen(function* () {
       body: string;
       senderName?: string;
       brandLogoUrl?: string | null;
+      templateVars?: TemplateVars;
       provider: MessageProvider;
     },
   ): Promise<boolean> => {
@@ -353,6 +359,7 @@ const make = Effect.gen(function* () {
         body: input.body,
         senderName: input.senderName,
         brandLogoUrl: input.brandLogoUrl,
+        templateVars: input.templateVars,
       });
 
       const metaMessageId = typeof result === 'string' ? result : undefined;
@@ -387,6 +394,8 @@ const make = Effect.gen(function* () {
       provider: explicitProvider,
       fallbackRecipient,
       fallbackProvider,
+      noFallback,
+      templateVars,
     }: Delivery,
   ) => {
     const primaryProvider =
@@ -402,13 +411,15 @@ const make = Effect.gen(function* () {
       body,
       senderName,
       brandLogoUrl,
+      templateVars,
       provider: primaryProvider,
     });
 
     if (primaryDelivered) return true;
 
-    const secondaryProvider =
-      fallbackProvider ?? (primaryProvider.channel === 'whatsapp' ? emailProvider : undefined);
+    const secondaryProvider = noFallback
+      ? undefined
+      : (fallbackProvider ?? (primaryProvider.channel === 'whatsapp' ? emailProvider : undefined));
 
     if (secondaryProvider && secondaryProvider.channel !== primaryProvider.channel) {
       const secondaryRecipient =
@@ -446,6 +457,14 @@ const make = Effect.gen(function* () {
    *  novo. Canal quebrado nunca sobe como erro. */
   const deliver = Effect.fn('MessagesRepo.deliver')(function* (delivery: Delivery) {
     return yield* db.use((d) => deliverOn(d, delivery));
+  });
+
+  /** Há por onde mandar WhatsApp desta Solicitação (número próprio ativo ou teste com saldo)?
+   *  Sem isto toda Contabilidade sem WhatsApp gravaria uma linha `failed` por Solicitação. */
+  const whatsappAvailable = Effect.fn('MessagesRepo.whatsappAvailable')(function* (
+    requestId: string,
+  ) {
+    return (yield* integrations.senderForRequest(requestId)) !== undefined;
   });
 
   const list = Effect.fn('MessagesRepo.list')(function* (
@@ -958,6 +977,7 @@ const make = Effect.gen(function* () {
     sendWithoutLog,
     deliverPush,
     deliver,
+    whatsappAvailable,
     list,
     resend,
     failuresByPeriod,
