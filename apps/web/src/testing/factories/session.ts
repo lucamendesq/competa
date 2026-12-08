@@ -13,7 +13,7 @@ export const accountantSession = () => ({
       status: 'trialing',
       planName: 'trial',
       cycle: 'monthly',
-      trialEndsAt: '2026-11-21T00:00:00.000Z',
+      trialEndsAt: '2099-11-21T00:00:00.000Z',
       currentPeriodEnd: null,
       priceOverride: null,
     },
