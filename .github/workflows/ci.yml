@@ -159,6 +159,8 @@ jobs:
         env:
           VITE_API_URL: https://api.competa.com.br
           VITE_AUTH_URL: https://api.competa.com.br/api/auth
+          VITE_META_APP_ID: ${{ secrets.META_APP_ID }}
+          VITE_META_CONFIG_ID: ${{ secrets.META_CONFIG_ID }}
 
       - name: Deploy no Cloudflare Pages
         run: pnpm --filter landing exec wrangler pages deploy ${{ github.workspace }}/apps/web/dist --project-name=competa-web --branch=main --commit-dirty=true

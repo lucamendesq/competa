@@ -3,6 +3,8 @@ import * as z from 'zod';
 const EnvSchema = z.object({
   VITE_API_URL: z.url('VITE_API_URL precisa ser uma URL (ex.: http://localhost:3000).'),
   VITE_AUTH_URL: z.url('VITE_AUTH_URL precisa ser uma URL (ex.: http://localhost:3000/api/auth).'),
+  VITE_META_APP_ID: z.string().optional(),
+  VITE_META_CONFIG_ID: z.string().optional(),
 });
 
 const parsed = EnvSchema.safeParse(import.meta.env);
